@@ -224,6 +224,7 @@ if __name__ == "__main__":
 
 
         refitted_results = []
+        n_events_in_bins = []
         center_of_bins = []
         for i, c in enumerate(center_of_bins_loop):
             mask = phase_bin_mask(PA, c, WIDTH)
@@ -260,6 +261,7 @@ if __name__ == "__main__":
 
 
             refitted_results.append(tmp_result)
+            n_events_in_bins.append(len(tmp_hit_or_miss))
 
 
         thresholds_refitted = [res.parameter_estimate['threshold'] for res in refitted_results]
@@ -272,6 +274,7 @@ if __name__ == "__main__":
             "cos_phase": np.cos(center_of_bins),
             "threshold": thresholds_refitted,
             "zscored_threshold": zscored_thresholds,
+            "n_trials": n_events_in_bins
         })
 
         # add a line for the full data fit threshold as well
@@ -281,7 +284,8 @@ if __name__ == "__main__":
             "sin_phase": np.nan,
             "cos_phase": np.nan,
             "threshold": result_all_data.parameter_estimate['threshold'],
-            "zscored_threshold": np.nan
+            "zscored_threshold": np.nan,
+            "n_trials": np.nan
         }, index=[0])
 
 

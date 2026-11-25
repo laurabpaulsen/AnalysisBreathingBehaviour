@@ -4,6 +4,9 @@ from pathlib import Path
 from utils import load_data, create_trigger_mapping
 import pandas as pd
 
+from pyriodic.viz import CircPlot
+from pyriodic import Circular
+
 trigger_mapping = create_trigger_mapping()
 trigger_mapping = {v: k for k, v in trigger_mapping.items()}
 
@@ -285,6 +288,29 @@ def plot_trials_per_ISI(data, figpath=None):
     if figpath:
         plt.savefig(figpath, bbox_inches="tight")
 
+
+def plot_histogram_phase_angles(data, figpath=None):
+    n_participants = len(data)
+
+    nrows = int(np.ceil(n_participants / 3))
+    ncols = min(n_participants, 3)
+
+    fig, axes = plt.subplots(nrows=nrows, ncols=ncols, figsize=(8, 8), dpi=300, subplot_kw={'projection': 'polar'}, sharey=True)
+
+    for (ID, dat), ax in zip(data.items(), axes.flatten()):
+        phase_ts = dat["phase_ts"]
+
+        circ_tmp = Circular(phase_ts, labels=[None]*len(phase_ts))
+
+        circ_plot = CircPlot(circ_tmp, ax=ax, group_by_labels=False)
+        circ_plot.add_histogram()
+        ax.set_title(f"Participant {ID}", fontsize=10)
+
+    fig.tight_layout()
+    if figpath:
+        plt.savefig(figpath, bbox_inches="tight")
+    plt.close()
+
 if __name__ == "__main__":
     outdir = Path(__file__).parent / "results" / "methods_fig"
     outdir.mkdir(exist_ok=True, parents=True)
@@ -296,12 +322,12 @@ if __name__ == "__main__":
     #plot_surrogate_procedure(data["JES"], outdir / "surrogate_procedure.svg")
 
 
-    data = load_data(["circ"], "raw")
+    data = load_data(
+        variables=["behav_data", "phase_ts", "circ"], 
+        dataset="raw"
+    )
 
     participant_id = 5
     plot_QUEST_moving_window(data[participant_id]["circ"], outdir / "QUEST_moving_window.svg")
-
-    variables = ["behav_data"] 
-    data = load_data(variables, "raw")
-
     plot_trials_per_ISI(data, outdir / "trials_per_ISI.svg")
+    plot_histogram_phase_angles(data, outdir / "histogram_phase_angles.svg")

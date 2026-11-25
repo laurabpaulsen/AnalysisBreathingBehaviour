@@ -16,7 +16,6 @@ import pandas as pd
 
 from pyriodic import Circular, CircPlot
 from pyriodic.density import vonmises_kde
-from pyriodic.surrogate import surrogate_shuffle_breath_cycles
 from pyriodic.stats_surrogate import test_against_surrogate
 
 # Parameters
@@ -26,6 +25,66 @@ KAPPA = 20  # for density estimation
 
 # set random seed for reproducibility
 np.random.seed(42)
+
+
+
+def surrogate_shuffle_breath_cycles(phase_pool, events=None, n_surrogate=5000, rng=None, verbose=False):
+    
+    def _get_breathing_cycles(phase_ts): 
+        """Identify breathing cycles based on phase transitions."""
+        breath_cycles = [] # Identify indices where phase wraps from 2π to 0 
+        cycle_starts = np.where(np.diff(phase_ts) < -np.pi)[0] + 1 # +1 to get the index of the new cycle start 
+
+        # loop over cycle_starts
+        for start, end in zip(cycle_starts, cycle_starts[1:]):
+            # print(f"Cycle starts at index: {start}, phase value: {phase_ts[start]}")
+            # check if there are any nan values in the cycle
+            if np.any(np.isnan(phase_ts[start:end])):
+                if verbose:
+                    print(f"Cycle from {start} to {end} contains NaN values, ignoring.")
+            else:
+                breath_cycles.append(phase_ts[start:end])
+        return breath_cycles
+
+    def _make_scrambled_PA(cycle_array, cycle_boundaries, rng, target_length):
+        """shuffle indices of cycles and slice."""
+        n_cycles = len(cycle_boundaries)
+        perm = rng.permutation(n_cycles)
+
+        # Compute start/end indices from permuted order
+        starts = np.concatenate([[0], cycle_boundaries[:-1]])
+        ends = cycle_boundaries
+        segments = [cycle_array[s:e] for s, e in zip(starts[perm], ends[perm])]
+
+        scrambled = np.concatenate(segments)
+        if len(scrambled) > target_length:
+            scrambled = scrambled[:target_length]
+        elif len(scrambled) < target_length:
+            # If needed, repeat and truncate
+            n_repeat = int(np.ceil(target_length / len(scrambled)))
+            scrambled = np.tile(scrambled, n_repeat)[:target_length]
+
+        return scrambled
+
+    def _precompute_cycle_array(breath_cycles):
+        """Concatenate all cycles into one array, return the array and segment indices."""
+        cycle_array = np.concatenate(breath_cycles)
+        cycle_boundaries = np.cumsum([len(c) for c in breath_cycles])
+        return cycle_array, cycle_boundaries
+
+
+
+    breath_cycles = _get_breathing_cycles(phase_pool)
+    cycle_array, cycle_boundaries = _precompute_cycle_array(breath_cycles)
+
+    
+    surr = np.empty((n_surrogate, len(events)))
+    for i in tqdm(range(n_surrogate)):
+        scrambled_PA = _make_scrambled_PA(cycle_array, cycle_boundaries, rng, len(phase_pool))
+        surr[i] = scrambled_PA[events]
+
+
+    return surr
 
 def plot_participant_lvl(results, figpath=None, stat_fun_name="Maximum density", ylim=None, colours=None, circ_key="circ_target"):
     """Plot participant-level circular mean + permutation null distribution."""
@@ -124,9 +183,10 @@ def plot_group_zscores(results_group, colours = None, participant_ids=None, save
         s=35,
         zorder=3
     )
-
+    alpha = 0.05
+    z_crit = stats.norm.ppf(1 - alpha)
     # Zero line
-    ax.axvline(0, color="gray", linestyle="--", linewidth=1)
+    ax.axvline(z_crit, color="gray", linestyle="--", linewidth=1)
 
     # Group mean and CI
     ax.axvline(mean_z, color="darkgray", linewidth=2, label="Group mean")
@@ -150,7 +210,7 @@ def plot_group_zscores(results_group, colours = None, participant_ids=None, save
 
     ax.set_title(
         f"Mean z = {mean_z:.2f}, "
-        f"p = {results_group['p_w']:.3f}"
+        f"p = {results_group['p_t']:.3f}"
     )
 
     ax.legend(frameon=False)
@@ -227,7 +287,14 @@ def group_inference_z(obs_stats, surr_stats, one_sided=True, subj_labels = None,
 
     # Group tests
     # One-sample t-test against 0
-    t_stat, p_two = stats.ttest_1samp(z_scores, popmean=0)
+    alpha = 0.05
+
+    # Critical z-value for one-sided test
+    z_crit = stats.norm.ppf(1 - alpha)
+
+    # Test whether group z-scores exceed the critical value
+    t_stat, p_two = stats.ttest_1samp(z_scores, popmean=z_crit)
+    #t_stat, p_two = stats.ttest_1samp(z_scores, popmean=0)
     if one_sided:
         p_t = p_two/2 if t_stat > 0 else 1 - p_two/2
     else:
@@ -320,15 +387,15 @@ if __name__ == "__main__":
     for participant, values in tqdm(data.items()):
         circ = values["circ"]
         circ_target = circ["target"]
-        # 
         events = circ_target.metadata["event_samples"]
         phase_ts = values["phase_ts"]
 
+        rng = np.random.default_rng(42)
         surr_samples = surrogate_shuffle_breath_cycles(
             phase_pool=phase_ts,
             events=events,
             n_surrogate=N_SURR,
-            rng=None,
+            rng=rng,
         )
 
         pval, obs_stat, null_stats = test_against_surrogate(

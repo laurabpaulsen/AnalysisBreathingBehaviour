@@ -187,8 +187,6 @@ def update_event_labels(event_ids, trigger_mapping, behav_data):
             new_label = f"{isi}/{label}"
             updated_labels[i]=new_label
 
-    print(f"Number of targets: {n_targets}, number of responses: {n_responses}")
-    print(np.unique(updated_labels, return_counts=True))
     return updated_labels
 
 def extract_PA_events(phase, event_samples, event_labels, metadata_df, fig_path=None):
@@ -288,7 +286,7 @@ if __name__ == "__main__":
 
         # --- Preprocess ---
         print(f"Preprocessing {participant_id}")
-        raw = RawSignal(resp, fs=sampling_rate)
+        raw = RawSignal(resp.copy(), fs=sampling_rate)
         raw = preprocess(raw)
 
 
@@ -374,13 +372,13 @@ if __name__ == "__main__":
                 "t": t,
                 "raw": resp,
                 "preprocessed": raw.ts,
+                "raw_object": raw,
                 "phase_ts": phase,
                 "peaks": peaks,
                 "troughs": np.array(troughs),
                 "circ": circ,
                 "sfreq": sampling_rate,
-                "behav_data": behav_data
-
+                "behav_data": behav_data,
             }, f)
 
         print(f"Saved to: {output_file.name}")
