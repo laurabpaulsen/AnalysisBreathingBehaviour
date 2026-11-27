@@ -16,7 +16,7 @@ def load_data(variables:list[str], dataset:str = "simulated", suffix = "preproc.
     elif dataset == "pilots":
         datapath = Path(__file__).parent / "data" / "pilots" / "intermediate"
     elif dataset == "raw":
-        datapath = Path(__file__).parent / "data" / "raw" / "intermediate"
+        datapath = Path(__file__).parent / "data" / "intermediate"
     
     else:
         raise ValueError(f"Dataset '{dataset}' not recognised. Choose from 'simulated', 'before_pilots', 'pilots', or 'raw'.")
