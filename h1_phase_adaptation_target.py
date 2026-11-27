@@ -79,7 +79,7 @@ def surrogate_shuffle_breath_cycles(phase_pool, events=None, n_surrogate=5000, r
 
     
     surr = np.empty((n_surrogate, len(events)))
-    for i in tqdm(range(n_surrogate)):
+    for i in range(n_surrogate):
         scrambled_PA = _make_scrambled_PA(cycle_array, cycle_boundaries, rng, len(phase_pool))
         surr[i] = scrambled_PA[events]
 
@@ -384,7 +384,7 @@ if __name__ == "__main__":
 
     results = {}
 
-    for participant, values in tqdm(data.items()):
+    for participant, values in tqdm(data.items(), desc="Processing participants"):
         circ = values["circ"]
         circ_target = circ["target"]
         events = circ_target.metadata["event_samples"]
@@ -418,7 +418,8 @@ if __name__ == "__main__":
             "obs_stat": obs_stat,
             "null_samples": surr_samples,
         }
-    
+
+    print("Finished processing all participants. Now performing group-level inference and plotting results.")
     # group level inference
     surr_group = [results[subj_id]["null_stats"] for subj_id in results]
     obs_group = [results[subj_id]["obs_stat"] for subj_id in results]

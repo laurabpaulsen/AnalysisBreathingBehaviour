@@ -178,7 +178,7 @@ if __name__ == "__main__":
     threshold_estimates = pd.DataFrame(columns=["participant", "center", "sin_phase", "cos_phase", "threshold", "zscored_threshold"])
     
     results_all = {}
-    for participant, values in tqdm(data.items(), desc="Fitting psychometric functions"):
+    for participant, values in tqdm(data.items(), desc="Fitting psychometric functions for each participant"):
         
         print(f"Processing participant {participant}...")
 
@@ -297,8 +297,8 @@ if __name__ == "__main__":
         
         results_all[participant] = {"refitted_results": refitted_results, "full_data_result": result_all_data, "center_of_bins": center_of_bins}
 
-        
 
+    print("Finished processing all participants. Now performing group-level inference and plotting results.")
     # Save threshold estimates to CSV
     threshold_estimates.to_csv(figpath / "threshold_estimates.csv", index=False)
     
