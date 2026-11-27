@@ -11,6 +11,8 @@ from pyriodic.viz import plot_phase_diagnostics
 from pyriodic.phase_events import create_phase_events
 from bioread import read_file
 
+import argparse as ap
+
 WINDOW_SIZE_SMOOTHING = 300 #ms
 IDS = [
     "VUS", "DGO", "QVG", "OJN", "LIM", "FUS", "HAS", 
@@ -207,11 +209,15 @@ def extract_PA_events(phase, event_samples, event_labels, metadata_df, fig_path=
 
     return circ
 
+def parse_args():
+    parser = ap.ArgumentParser(description="Preprocess respiration data and align with behavioral events.")
+    parser.add_argument("--subject", type=int, required=True, help="Index of the subject to process (1-based).")
+    return parser.parse_args()
 
 if __name__ == "__main__":
     data_dir = Path(__file__).parent / "data" / "raw" 
 
-    output_dir = data_dir / "intermediate"
+    output_dir = data_dir.parent / "intermediate"
     output_dir.mkdir(parents=True, exist_ok=True)
 
     fig_dir = data_dir / "fig"
@@ -221,165 +227,170 @@ if __name__ == "__main__":
 
     # Parameters
     plot_phase_diag = False
-    
-    for i_subj, participant_id in enumerate(IDS):
-        #participant_id = resp_path.stem.split("_")[0]
-        behav_path = data_dir / "behavioural" / f"{participant_id[:3]}_behavioural_data.csv"
-        resp_path = data_dir / f"{participant_id}0000.acq"
+
+    subject_index = parse_args().subject - 1  # Convert to 0-based index
+
+    subject = subject_index + 1 
+    participant_id = IDS[subject_index]
+
+
+    #participant_id = resp_path.stem.split("_")[0]
+    behav_path = data_dir / "behavioural" / f"{participant_id[:3]}_behavioural_data.csv"
+    resp_path = data_dir / f"{participant_id}0000.acq"
         
 
-        print(f"Processing participant {participant_id}...")
+    print(f"Processing participant {participant_id}...")
 
-        # --- Load respiration data ---
-        data = read_file(resp_path)
-        sampling_rate = data.samples_per_second
-        t, resp = data.time_index, data.channels[0].data  # assuming respiration is the first channel
+    # --- Load respiration data ---
+    data = read_file(resp_path)
+    sampling_rate = data.samples_per_second
+    t, resp = data.time_index, data.channels[0].data  # assuming respiration is the first channel
 
-        behav_data = pd.read_csv(behav_path)
+    behav_data = pd.read_csv(behav_path)
         
-        # add the response time and correct from the response to the previous target
-        for i, row in behav_data.iterrows():
-            if row["event_type"] == "response":
-                rt = row["rt"]
-                correct = row["correct"]
+    # add the response time and correct from the response to the previous target
+    for i, row in behav_data.iterrows():
+        if row["event_type"] == "response":
+            rt = row["rt"]
+            correct = row["correct"]
                 
-                # check that the row before is a target
-                if "target" in behav_data.loc[i-1, "event_type"]:
-                    behav_data.loc[i-1, "rt"] = rt
-                    behav_data.loc[i-1, "correct"] = correct
+            # check that the row before is a target
+            if "target" in behav_data.loc[i-1, "event_type"]:
+                behav_data.loc[i-1, "rt"] = rt
+                behav_data.loc[i-1, "correct"] = correct
 
-        # --- create events ---
-        print(f"Creating events for {participant_id}")
-        events_from_raw = trigger_extraction(data, sfreq=sampling_rate)
-
-
-        # remove the first two events if they are break start and break end
-        if events_from_raw[0, -1] == trigger_mapping["break/start"] and events_from_raw[1, -1] == trigger_mapping["break/end"]:
-
-            # save the sample indices of the removed events
-            print("Removed initial break start and break end from raw events")
-            removed_events = events_from_raw[1]
-            events_from_raw = events_from_raw[2:]
+    # --- create events ---
+    print(f"Creating events for {participant_id}")
+    events_from_raw = trigger_extraction(data, sfreq=sampling_rate)
 
 
-        # updating events by inserting missing ones from the behavioural data
-        print(f"Updating events by inserting missing ones from the behavioural data for {participant_id}")
-        events_from_csv = csv_to_events_array(behav_data, sfreq=sampling_rate)
-        # remove experiment start from csv if it is there
-        if events_from_csv[0, -1] == trigger_mapping["experiment/start"]:
-            events_from_csv = events_from_csv[1:]
-            print("Removed experiment start from CSV events")
+    # remove the first two events if they are break start and break end
+    if events_from_raw[0, -1] == trigger_mapping["break/start"] and events_from_raw[1, -1] == trigger_mapping["break/end"]:
+
+        # save the sample indices of the removed events
+        print("Removed initial break start and break end from raw events")
+        removed_events = events_from_raw[1]
+        events_from_raw = events_from_raw[2:]
+
+
+    # updating events by inserting missing ones from the behavioural data
+    print(f"Updating events by inserting missing ones from the behavioural data for {participant_id}")
+    events_from_csv = csv_to_events_array(behav_data, sfreq=sampling_rate)
+    # remove experiment start from csv if it is there
+    if events_from_csv[0, -1] == trigger_mapping["experiment/start"]:
+        events_from_csv = events_from_csv[1:]
+        print("Removed experiment start from CSV events")
         
-        events, match_flags = align_csv_with_raw(events_from_raw, events_from_csv)
+    events, match_flags = align_csv_with_raw(events_from_raw, events_from_csv)
 
-        event_samples = events[:, 0]
-        event_ids = events[:, -1]
-
-
-        # add the sample for the experiment start 
-        if 'removed_events' in locals():
-            event_samples = np.insert(event_samples, 0, removed_events[0])
-            event_ids = np.insert(event_ids, 0, trigger_mapping["experiment/start"])
-            print("Added back removed initial break events to the aligned events")
-
-        print(f"Matched {match_flags.sum()} / {len(match_flags)} events ({100*match_flags.mean():.1f}%).")
-
-        # --- Preprocess ---
-        print(f"Preprocessing {participant_id}")
-        raw = RawSignal(resp.copy(), fs=sampling_rate)
-        raw = preprocess(raw)
+    event_samples = events[:, 0]
+    event_ids = events[:, -1]
 
 
-        # --- Extract phase angles ---
-        if participant_id == "NAL" or participant_id == "PAX":
-            prominence, distance = 0.2, 0.3
-        elif participant_id == "LAM":
-            prominence, distance = 0.01, 0.3
-        elif participant_id == "JQA":
-            prominence, distance = 0.1, 0.3
-        elif participant_id == "WRS":
-            prominence, distance = 0.05, 0.3
-        elif participant_id == "SXC" or participant_id == "PLO":
-            prominence, distance = 0.2, 0.4
-        else:
-            prominence, distance = 0.3, 0.5
+    # add the sample for the experiment start 
+    if 'removed_events' in locals():
+        event_samples = np.insert(event_samples, 0, removed_events[0])
+        event_ids = np.insert(event_ids, 0, trigger_mapping["experiment/start"])
+        print("Added back removed initial break events to the aligned events")
+
+    print(f"Matched {match_flags.sum()} / {len(match_flags)} events ({100*match_flags.mean():.1f}%).")
+
+    # --- Preprocess ---
+    print(f"Preprocessing {participant_id}")
+    raw = RawSignal(resp.copy(), fs=sampling_rate)
+    raw = preprocess(raw)
+
+
+    # --- Extract phase angles ---
+    if participant_id == "NAL" or participant_id == "PAX":
+        prominence, distance = 0.2, 0.3
+    elif participant_id == "LAM":
+        prominence, distance = 0.01, 0.3
+    elif participant_id == "JQA":
+        prominence, distance = 0.1, 0.3
+    elif participant_id == "WRS":
+        prominence, distance = 0.05, 0.3
+    elif participant_id == "SXC" or participant_id == "PLO":
+        prominence, distance = 0.2, 0.4
+    else:
+        prominence, distance = 0.3, 0.5
         
     
-        phase, peaks, troughs = raw.phase_twopoint(prominence=prominence, distance=distance)
+    phase, peaks, troughs = raw.phase_twopoint(prominence=prominence, distance=distance)
 
-        # set phase angles to NAN in breaks
-        break_starts = event_samples[np.where(event_ids == trigger_mapping["break/start"])]
-        break_ends = event_samples[np.where(event_ids == trigger_mapping["break/end"])]
+    # set phase angles to NAN in breaks
+    break_starts = event_samples[np.where(event_ids == trigger_mapping["break/start"])]
+    break_ends = event_samples[np.where(event_ids == trigger_mapping["break/end"])]
 
-        for start, end in zip(break_starts, break_ends):
-            phase[start:end], raw.ts[start:end] = np.nan, np.nan
+    for start, end in zip(break_starts, break_ends):
+        phase[start:end], raw.ts[start:end] = np.nan, np.nan
 
-        # set phase angles to nan before experiment start and experiment end
-        try: 
-            exp_start = int(event_samples[np.where(event_ids == trigger_mapping["experiment/start"])][0])
-            exp_end = int(event_samples[np.where(event_ids == trigger_mapping["experiment/end"])][0])
+    # set phase angles to nan before experiment start and experiment end
+    try: 
+        exp_start = int(event_samples[np.where(event_ids == trigger_mapping["experiment/start"])][0])
+        exp_end = int(event_samples[np.where(event_ids == trigger_mapping["experiment/end"])][0])
         
-            phase[:exp_start], phase[exp_end:] = np.nan, np.nan
-            raw.ts[:exp_start], raw.ts[exp_end:] = np.nan, np.nan
-        except:
-            print("No experiment start or end trigger found")
+        phase[:exp_start], phase[exp_end:] = np.nan, np.nan
+        raw.ts[:exp_start], raw.ts[exp_end:] = np.nan, np.nan
+    except:
+        print("No experiment start or end trigger found")
 
-        event_labels = update_event_labels(event_ids, trigger_mapping, behav_data)
+    event_labels = update_event_labels(event_ids, trigger_mapping, behav_data)
         
-        # add intensity information to the response events in the behav_data
-        intensity = []
-        for i in range(len(behav_data)):
-            if "response" in behav_data.iloc[i]["event_type"]:
-                intensity.append(behav_data.iloc[i-1]["intensity"])
-            else:
-                intensity.append(behav_data.iloc[i]["intensity"])
-        behav_data["intensity"] = intensity
+    # add intensity information to the response events in the behav_data
+    intensity = []
+    for i in range(len(behav_data)):
+        if "response" in behav_data.iloc[i]["event_type"]:
+            intensity.append(behav_data.iloc[i-1]["intensity"])
+        else:
+            intensity.append(behav_data.iloc[i]["intensity"])
+    behav_data["intensity"] = intensity
         
-        # check how preprocessing went by plotting
-        if plot_phase_diag:
-            plot_phase_diagnostics(
-                {
-                    "Raw data": resp,
-                    "Two-point": phase
-                },
-                start = 20,
-                window_duration = 20,
-                fs = raw.fs,
+    # check how preprocessing went by plotting
+    if plot_phase_diag:
+        plot_phase_diagnostics(
+            {
+                "Raw data": resp,
+                "Two-point": phase
+            },
+            start = 20,
+            window_duration = 20,
+            fs = raw.fs,
             data = raw.ts, 
             peaks=peaks,
             troughs=troughs,
             events=event_samples,
             event_labels=[lab.split('/')[0] for lab in event_labels],  # only plot the main label
-            )
+        )
 
-        behav_data['event_samples'] = event_samples
-        behav_data['event_ids'] = event_ids
+    behav_data['event_samples'] = event_samples
+    behav_data['event_ids'] = event_ids
 
     
-        # --- Extract phase events ---
-        circ = extract_PA_events(
-            phase=phase,
-            event_samples=event_samples,
-            event_labels=event_labels,
-            fig_path=fig_dir / f"{i_subj+1}_circ_plot.png",
-            metadata_df=behav_data.copy()
-        )
+    # --- Extract phase events ---
+    circ = extract_PA_events(
+        phase=phase,
+        event_samples=event_samples,
+        event_labels=event_labels,
+        fig_path=fig_dir / f"{subject}_circ_plot.png",
+        metadata_df=behav_data.copy()
+    )
         
-        # --- Save to pickle ---
-        output_file = output_dir / f"{i_subj+1}_preproc.pkl"
-        with open(output_file, "wb") as f:
-            pickle.dump({
-                "t": t,
-                "raw": resp,
-                "preprocessed": raw.ts,
-                "raw_object": raw,
-                "phase_ts": phase,
-                "peaks": peaks,
-                "troughs": np.array(troughs),
-                "circ": circ,
-                "sfreq": sampling_rate,
-                "behav_data": behav_data,
-            }, f)
+    # --- Save to pickle ---
+    output_file = output_dir / f"{subject}_preproc.pkl"
+    with open(output_file, "wb") as f:
+        pickle.dump({
+            "t": t,
+            "raw": resp,
+            "preprocessed": raw.ts,
+            "raw_object": raw,
+            "phase_ts": phase,
+            "peaks": peaks,
+            "troughs": np.array(troughs),
+            "circ": circ,
+            "sfreq": sampling_rate,
+            "behav_data": behav_data,
+        }, f)
 
-        print(f"Saved to: {output_file.name}")
+    print(f"Saved to: {output_file}")
   
