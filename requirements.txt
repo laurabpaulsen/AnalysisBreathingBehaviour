@@ -7,3 +7,4 @@ psignifit
 joblib
 ipywidgets
 ipympl
+python-pyriodic==0.1.4
