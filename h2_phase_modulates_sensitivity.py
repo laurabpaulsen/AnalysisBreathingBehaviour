@@ -14,15 +14,7 @@ import psignifit as ps
 import psignifit.psigniplot as psp
 from tqdm import tqdm
 from pyriodic import Circular, CircPlot
-# PARAMETERS
-# for bins refitting of psychometric function
-DELTA_CENTER = np.pi/20
-WIDTH = np.pi/4
-N_NULL_LMEM = 10_000
-
-MIN_TRIALS_PER_BIN = 30
-SIMPLE_MODEL = True
-
+from params import DELTA_CENTER, WIDTH, N_NULL_LMEM, MIN_TRIALS_PER_BIN, SIMPLE_MODEL
 
 def LMEM(data, simple_model=SIMPLE_MODEL):
     

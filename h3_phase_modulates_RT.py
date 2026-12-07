@@ -13,15 +13,7 @@ from pathlib import Path
 import statsmodels.formula.api as smf
 from pyriodic import Circular, CircPlot
 from utils import binned_stats
-
-
-
-# PARAMETERS
-N_NULL_LMEM = 10_000
-OUTLIER_THRESHOLD = 3
-SIMPLE_MODEL = True
-RT_COL = "log_rt"
-
+from params import OUTLIER_THRESHOLD_RT, SIMPLE_MODEL, RT_COL, N_NULL_LMEM
 
 
 
@@ -101,7 +93,7 @@ def plot_subject_RT_by_phase(data, figpath, filter_outliers=True, num_bins=20, s
         if filter_outliers:
             # detect outliers
             z_scores = np.abs(stats.zscore(rt))
-            outliers = np.where(z_scores > OUTLIER_THRESHOLD)[0]
+            outliers = np.where(z_scores > OUTLIER_THRESHOLD_RT)[0]
 
             # remove outliers
             rt = np.delete(rt, outliers)
@@ -179,7 +171,7 @@ if __name__ == "__main__":
 
         # detect outliers
         z_scores = np.abs(stats.zscore(rt))
-        outliers = np.where(z_scores > OUTLIER_THRESHOLD)[0]
+        outliers = np.where(z_scores > OUTLIER_THRESHOLD_RT)[0]
 
         # remove outliers
         rt = np.delete(rt, outliers)

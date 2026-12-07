@@ -3,8 +3,10 @@ import matplotlib.pyplot as plt
 from pathlib import Path
 from tqdm import tqdm
 import numpy as np
-from typing import Callable
+from typing import Callable, Union
 from joblib import Parallel, delayed
+from pyriodic.density import vonmises_kde
+from params import KAPPA, N_BINS
 
 def load_data(variables:list[str], dataset:str = "simulated", suffix = "preproc.pkl"):
     if dataset == "simulated":
@@ -190,3 +192,33 @@ def binned_stats(phase_angles, var, n_bins=10, stat="mean"):
     return bin_centers, avg_response_times, std_response_times
 
 
+
+
+def max_density(phases, kappa=KAPPA, n_bins=N_BINS, return_density_at_phase: Union[bool, float] = False, return_angle: bool = False) -> Union[float, tuple[float, float]]:
+    """
+    Compute the maximum density of a circular sample using kernel density estimation.
+
+    Parameters
+    ----------
+    phases : np.ndarray
+        Sample of circular data (values should be in [0, 2π]).
+
+    Returns
+    -------
+    float
+        The maximum density value from the kernel density estimate.
+    """
+    x, densities = vonmises_kde(phases, kappa=kappa, n_bins=n_bins)
+    
+    if return_angle:
+        max_density = np.max(densities)
+        max_angle = x[np.argmax(densities)]
+        return max_density, max_angle
+    
+    if return_density_at_phase:
+        idx = np.where(np.isclose(x, return_density_at_phase, atol=1e-2))[0]
+
+        dens_at_phase = densities[idx]
+        return dens_at_phase
+    
+    return np.max(densities)

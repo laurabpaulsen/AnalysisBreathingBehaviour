@@ -4,24 +4,18 @@ This script tests h1:
 
 """
 import numpy as np
-from utils import load_data
 from pathlib import Path
 import matplotlib.pyplot as plt
 
-from typing import Union
 from tqdm import tqdm
 from scipy import stats
 
 import pandas as pd
-
+from utils import load_data, max_density
 from pyriodic import Circular, CircPlot
-from pyriodic.density import vonmises_kde
 from pyriodic.stats_surrogate import test_against_surrogate
+from params import N_SURR, KAPPA, N_BINS
 
-# Parameters
-N_SURR = 5000
-N_BINS = 200 # for density estimation
-KAPPA = 20  # for density estimation
 
 # set random seed for reproducibility
 np.random.seed(42)
@@ -220,35 +214,6 @@ def plot_group_zscores(results_group, colours = None, participant_ids=None, save
         plt.savefig(savepath / "group_zscores.svg")
 
     plt.close()
-
-def max_density(phases, return_density_at_phase: Union[bool, float] = False, return_angle: bool = False) -> Union[float, tuple[float, float]]:
-    """
-    Compute the maximum density of a circular sample using kernel density estimation.
-
-    Parameters
-    ----------
-    phases : np.ndarray
-        Sample of circular data (values should be in [0, 2π]).
-
-    Returns
-    -------
-    float
-        The maximum density value from the kernel density estimate.
-    """
-    x, densities = vonmises_kde(phases, kappa=KAPPA, n_bins=N_BINS)
-    
-    if return_angle:
-        max_density = np.max(densities)
-        max_angle = x[np.argmax(densities)]
-        return max_density, max_angle
-    
-    if return_density_at_phase:
-        idx = np.where(np.isclose(x, return_density_at_phase, atol=1e-2))[0]
-
-        dens_at_phase = densities[idx]
-        return dens_at_phase
-    
-    return np.max(densities)
 
 
 def group_inference_z(obs_stats, surr_stats, one_sided=True, subj_labels = None, zscore_path=None):
