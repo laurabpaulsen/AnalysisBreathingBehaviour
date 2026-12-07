@@ -311,6 +311,79 @@ def plot_histogram_phase_angles(data, figpath=None):
         plt.savefig(figpath, bbox_inches="tight")
     plt.close()
 
+def plot_ISI_block_design(
+        behav_data, 
+        sfreq=1000, 
+        save_path=None, 
+        plot_quest_resets=False, 
+        xlim=None
+    ):
+
+    sfreq = 1000  # Hz
+    behav_data["event_time_min"] = behav_data["event_samples"] / sfreq / 60  # convert to minutes
+    # filter to only include targets
+    targets = behav_data[behav_data["event_type"].isin(["target/index", "target/middle"])]
+
+    # plot how the ISI changes over time
+    fig, ax = plt.subplots(figsize=(10, 2), dpi=300)
+
+    # change the color depending on left or right target, index or middle
+    colors = {
+        "target/index": "#1f77b4",  # blue
+        "target/middle": "#FAA500",  # orange
+    }
+
+    # black line behind the points to show the ISI over time
+    ax.plot(targets["event_time_min"], targets["ISI"], color="black", alpha=0.3, zorder=1)
+    
+    for event_type, color in colors.items():
+        mask = targets["event_type"] == event_type
+        ax.scatter(
+            targets.loc[mask, "event_time_min"], 
+            targets.loc[mask, "ISI"], 
+            color=color, 
+            label=event_type.split("/")[1],  # just the second part of the string
+            s=15,
+            zorder=2
+        )
+
+
+
+    # add quest resets to the plot
+    if plot_quest_resets:
+        quest_resets = behav_data[behav_data["QUEST_reset"] == True]
+
+        # as a vertical line
+        for i, row in quest_resets.iterrows():
+            label = "QUEST reset" if i == quest_resets.index[0] else None  # only label the first one
+            ax.axvline(row["event_time_min"], color="brown", label=label, zorder=5, linestyle="--")
+        
+        ax.legend(loc="upper right")
+
+    # make pretty ticks for the x axis, every 5 minutes
+    ax.set_xticks(np.arange(0, targets["event_time_min"].max() + 5, 5))
+    ax.set_xticklabels([f"{int(x)}" for x in np.arange(0, targets["event_time_min"].max() + 5, 5)])
+
+    # x limits for the plot to the min and max of the event_samples
+    if xlim is not None:
+        ax.set_xlim(xlim)
+    else:
+        ax.set_xlim(targets["event_time_min"].min(), targets["event_time_min"].max())
+
+    ax.set_xlabel("Time [minutes]")
+    ax.set_ylabel("ISI [s]")
+
+
+    # remove top and right spines
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+
+
+
+    if save_path is not None:
+        plt.savefig(save_path, dpi=300, bbox_inches="tight")
+
+
 if __name__ == "__main__":
     outdir = Path(__file__).parent / "results" / "methods_fig"
     outdir.mkdir(exist_ok=True, parents=True)
@@ -328,6 +401,7 @@ if __name__ == "__main__":
     )
 
     participant_id = 5
+    plot_ISI_block_design(data[participant_id]["behav_data"], save_path=outdir / "ISI_block_design.svg", plot_quest_resets=False, xlim=(4, 12))
     plot_QUEST_moving_window(data[participant_id]["circ"], outdir / "QUEST_moving_window.svg")
     plot_trials_per_ISI(data, outdir / "trials_per_ISI.svg")
     plot_histogram_phase_angles(data, outdir / "histogram_phase_angles.svg")
