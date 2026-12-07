@@ -80,7 +80,6 @@ def create_trigger_mapping(
 
 
 def phase_vector_norm(sine, cos):
-
     return np.sqrt(sine**2 + cos**2)
 
 
@@ -152,49 +151,7 @@ def LMEM_analysis(
     # --- plot ---
     plot_LMEM_result(empirical_resp_phase_vector_norm, null_resp_phase_vector_norms, pval, figpath=figpath)
 
-"""
-def LMEM_analysis(LMEM:Callable, data, n_null, participant_col = "participant", dependent_variable = "threshold", figpath=None, txtpath=None):
-    result = LMEM(data)
 
-    if txtpath:
-        with open(txtpath, "w") as f:
-            f.write(result.summary().as_text())
-
-            # also write random effects to text file
-            f.write("\nRandom Effects:\n")
-            for participant, re in result.random_effects.items():
-                f.write(f"Participant {participant}:\n")
-                f.write(f"{re}\n\n")
-
-
-    empirical_resp_phase_vector_norm = phase_vector_norm(result.params["sin_phase"], result.params["cos_phase"])
-
-    # refitting with shuffled thresholds to estimate significance
-    null_resp_phase_vector_norms = []
-    
-    for _ in tqdm(range(n_null), desc="LMEM fitting on shuffled dependent variable"):
-        shuffled = data.copy()
-        # permute the thresholds (within each subject)
-        for participant in shuffled[participant_col].unique():
-            mask = shuffled[participant_col] == participant
-            shuffled.loc[mask, dependent_variable] = np.random.permutation(shuffled.loc[mask, dependent_variable].values)
-
-        # fit the mixed effects model
-        result = LMEM(shuffled)
-
-        null_phase_vector_norm = phase_vector_norm(result.params["sin_phase"], result.params["cos_phase"])
-        null_resp_phase_vector_norms.append(null_phase_vector_norm)
-
-
-    # compute pval (comparing emperical to null)
-    pval = np.mean(null_resp_phase_vector_norms >= empirical_resp_phase_vector_norm)
-    print(f"p-value: {pval}")
-
-    # plot
-    plot_LMEM_result(empirical_resp_phase_vector_norm, null_resp_phase_vector_norms, pval, figpath=figpath)
-"""
-
-# defining some helper functions
 def binned_stats(phase_angles, var, n_bins=10, stat="mean"):
     """
     Calculate binned statistics for response times.
