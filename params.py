@@ -1,5 +1,5 @@
 import numpy as np
-
+import matplotlib.pyplot as plt
 
 # PHASE ADAPTATION PARAMETERS
 N_SURR = 5000
@@ -20,4 +20,6 @@ MIN_TRIALS_PER_BIN = 30
 OUTLIER_THRESHOLD_RT = 3
 RT_COL = "log_rt"
 
-
+n_participants = 26
+COLOURS = plt.get_cmap('tab20', n_participants)
+COLOURS = [COLOURS(i) for i in range(n_participants)]

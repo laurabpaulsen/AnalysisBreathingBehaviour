@@ -14,7 +14,7 @@ import pandas as pd
 from utils import load_data, max_density
 from pyriodic import Circular, CircPlot
 from pyriodic.stats_surrogate import test_against_surrogate
-from params import N_SURR, KAPPA, N_BINS
+from params import N_SURR, KAPPA, N_BINS, COLOURS
 
 
 # set random seed for reproducibility
@@ -137,7 +137,7 @@ def plot_participant_lvl(results, figpath=None, stat_fun_name="Maximum density",
             plt.savefig(figpath / f"{participant}_perm_result.svg")
         plt.close()
 
-def plot_group_zscores(results_group, colours = None, participant_ids=None, savepath=None):
+def plot_group_zscores(results_group, colours, participant_ids=None, savepath=None):
     """
     Plot group-level standardized effects (z-scores).
     This is Panel D.
@@ -148,10 +148,6 @@ def plot_group_zscores(results_group, colours = None, participant_ids=None, save
     if participant_ids is None:
         participant_ids = [f"{i+1}" for i in range(n)]
 
-    # colours for grouped
-    if colours is None:
-        colours = plt.get_cmap('tab20', len(results_group["z_scores"]))
-        colours = [colours(i) for i in range(len(results_group["z_scores"]))]
 
     # Mean and 95% CI
     mean_z = z.mean()
@@ -302,7 +298,7 @@ def group_inference_z(obs_stats, surr_stats, one_sided=True, subj_labels = None,
 
 
 
-def circplot_group_level(results, savepath=None, return_ylim: bool = False, colours=None, circ_key="circ_target"):
+def circplot_group_level(results, colours, savepath=None, return_ylim: bool = False, circ_key="circ_target"):
     """Plot group-level circular density across participants."""
     fig = plt.figure(figsize=(12, 6), dpi=300)
     ax = fig.add_subplot(1, 1, 1, projection="polar")
@@ -310,10 +306,7 @@ def circplot_group_level(results, savepath=None, return_ylim: bool = False, colo
     all_phases = np.concatenate([values[circ_key].data for values in results.values()])
     labels = np.concatenate([[i+1]*len(values[circ_key]) for i, (subj_id, values) in enumerate(results.items())])
     
-    # colours for grouped
-    if colours is None:
-        colours = plt.get_cmap('tab20', len(results))
-        colours = [colours(i) for i in range(len(results))]
+
 
     circ_all = Circular(all_phases, labels=labels)
     plot_tmp = CircPlot(circ_all, ax=ax, group_by_labels=False, colours=colours)
@@ -390,23 +383,21 @@ if __name__ == "__main__":
     obs_group = [results[subj_id]["obs_stat"] for subj_id in results]
 
     results_group = group_inference_z(obs_group, surr_group, one_sided=True, zscore_path=figpath, subj_labels=list(results.keys()))
-    colours = plt.get_cmap('tab20', len(results))
-    colours = [colours(i) for i in range(len(results))]
+
     plot_group_zscores(
         results_group,
         participant_ids=list(results.keys()),
         savepath=figpath,
-        colours=colours
+        colours=COLOURS
     )
     
     print("\nGroup-level inference results:")
     for k, v in results_group.items():
         print(f"{k}: {v}")
 
-    ylim = circplot_group_level(results, savepath=figpath, return_ylim=True)
-
+    ylim = circplot_group_level(results, colours=COLOURS, savepath=figpath, return_ylim=True)
     plot_participant_lvl(
         results, figpath=figpath_participant, 
         stat_fun_name=stat_fun_name,
-        ylim=ylim, colours=colours
+        ylim=ylim, colours=COLOURS
         )
