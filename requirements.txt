@@ -1,10 +1,76 @@
+asttokens==3.0.2
+bioread==2025.5.2
+certifi==2026.11.20
+charset-normalizer==3.5.3
+cloudpickle==3.1.3
+comm==0.2.3
+contourpy @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_contourpy_h2551ef2_1794831532/work
+cycler @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_cycler_1764466758/work
+debugpy==1.8.22
+decorator==5.3.2
+docopt==0.6.2
+executing==2.3.0
+fonttools @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_fonttools_h2af15c8_1795443058/work
+formulaic==1.2.2
+idna==3.20
+iniconfig==2.3.1
+interface_meta==2.0.1
 ipykernel==6.29.5
+ipympl==0.10.0
+ipython==9.19.1
+ipython_pygments_lexers==1.1.1
+ipywidgets==8.1.9
+jedi==0.20.1
+Jinja2==3.1.6
+joblib==1.6.0
+jupyter_client==8.10.0
+jupyter_core==5.9.1
+jupyterlab_widgets==3.0.17
+kiwisolver @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_kiwisolver_h2551ef2_1794810191/work
+lazy-loader==0.6
+MarkupSafe==3.0.4
 matplotlib==3.10.0
-scipy
-bioread
-statsmodels
-psignifit
-joblib
-ipywidgets
-ipympl
+matplotlib-inline==0.2.2
+mne==1.13.2
+munkres==1.1.4
+narwhals==2.29.0
+nest-asyncio==1.6.0
+numpy @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_numpy_hb5f73ae_1794816445/work/dist/numpy-2.5.5-cp313-cp313-linux_x86_64.whl#sha256=575f20bf66bfbcfd340dd2c09fd543da1c3e415a681aa0aec9657d49b54daca1
+packaging @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_packaging_hc364b38_1795582404/work
+pandas==3.1.1
+parso==0.8.7
+patsy==1.0.3
+pexpect==4.9.0
+pillow @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_pillow_h3b26573_1794884445/work
+platformdirs==4.14.8
+pluggy==1.7.0
+pooch==1.9.0
+prompt_toolkit==3.0.53
+psignifit==4.3
+psutil==7.2.2
+ptyprocess==0.7.0
+pure_eval==0.2.4
+Pygments==2.21.0
+pyparsing @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_pyparsing_1790063282/work
+PySide6==6.12.0
+pytest==9.2.0
+python-dateutil @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_python-dateutil_h5ded981_1793535232/work
 python-pyriodic==0.1.4
+pyzmq==27.3.0
+requests==2.34.2
+scikit-learn==1.9.1
+scipy==1.18.1
+seaborn==0.13.2
+shiboken6==6.12.0
+stack-data==0.6.3
+statsmodels==0.15.0
+threadpoolctl==3.8.0
+tornado @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_tornado_hd42f317_1795458395/work
+tqdm==4.70.1
+traitlets==5.16.1
+typing_extensions==4.16.0
+tzdata @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_python-tzdata_h5ded981_1793205938/work
+urllib3==2.8.0
+wcwidth==0.9.5
+widgetsnbextension==4.0.16
+wrapt==2.6.0.dev1

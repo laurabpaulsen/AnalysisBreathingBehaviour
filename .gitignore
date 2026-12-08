@@ -180,3 +180,7 @@ results/posthoc*
 trash/*
 posthoc/*
 .DS_Store
+
+
+# bash files for running the analysis on cluster
+*.sh
